@@ -50,6 +50,11 @@ export const ALL_PERMISSIONS = [
   { key: "masters:clients:add_edit",            label: "Clients",             resource: "masters:clients",             action: "add_edit", menu: "Masters", subgroup: null },
   { key: "masters:clients:delete",              label: "Clients",             resource: "masters:clients",             action: "delete",   menu: "Masters", subgroup: null },
   { key: "masters:clients:download",            label: "Clients",             resource: "masters:clients",             action: "download", menu: "Masters", subgroup: null },
+    
+  { key: "masters:vendor_types:view",           label: "Vendor Types",        resource: "masters:vendor_types",        action: "view",     menu: "Masters", subgroup: null },
+  { key: "masters:vendor_types:add_edit",       label: "Vendor Types",        resource: "masters:vendor_types",        action: "add_edit", menu: "Masters", subgroup: null },
+  { key: "masters:vendor_types:delete",         label: "Vendor Types",        resource: "masters:vendor_types",        action: "delete",   menu: "Masters", subgroup: null },
+  { key: "masters:vendor_types:download",       label: "Vendor Types",        resource: "masters:vendor_types",        action: "download", menu: "Masters", subgroup: null },
 
   { key: "masters:vendors:view",                label: "Vendors",             resource: "masters:vendors",             action: "view",     menu: "Masters", subgroup: null },
   { key: "masters:vendors:add_edit",            label: "Vendors",             resource: "masters:vendors",             action: "add_edit", menu: "Masters", subgroup: null },
