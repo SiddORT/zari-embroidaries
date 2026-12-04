@@ -21,6 +21,9 @@ interface SearchableSelectProps {
   displayValue?: string;
   disabled?: boolean;
 
+  onSearchChange?: (search: string) => void; // enables server-side search
+  loading?: boolean; 
+
   // Multi-select support (optional)
   multiple?: boolean;
   values?: string[];
@@ -39,6 +42,8 @@ export default function SearchableSelect({
   footerAction,
   displayValue,
   disabled = false,
+  onSearchChange,
+  loading = false,
   multiple = false,
   values = [],
   onMultiChange,
@@ -61,11 +66,17 @@ export default function SearchableSelect({
         }
   );
 
-  const filtered = search
+  const filtered =
+  search && !onSearchChange
     ? normalizedOptions.filter((opt) =>
         opt.label.toLowerCase().includes(search.toLowerCase())
       )
     : normalizedOptions;
+
+  function updateSearch(val: string) {
+    setSearch(val);
+    onSearchChange?.(val);
+  }
 
   const reposition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -98,7 +109,7 @@ export default function SearchableSelect({
 
     reposition();
     setOpen(true);
-    setSearch("");
+    updateSearch("");
   }
 
   function select(val: string) {
@@ -113,7 +124,7 @@ export default function SearchableSelect({
 
     onChange(val);
     setOpen(false);
-    setSearch("");
+    updateSearch("");
   }
 
   function handleClear(e: React.MouseEvent) {
@@ -125,7 +136,7 @@ export default function SearchableSelect({
       onChange("");
     }
 
-    setSearch("");
+    updateSearch("");
   }
 
   function removeSelected(val: string) {
@@ -152,7 +163,7 @@ export default function SearchableSelect({
 
         if (!portal?.contains(target)) {
           setOpen(false);
-          setSearch("");
+          updateSearch("");
         }
       }
     }
@@ -197,7 +208,7 @@ export default function SearchableSelect({
         <input
           ref={searchRef}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
           placeholder="Search..."
           autoComplete="off"
           className="w-full rounded-md border border-gray-200 px-2.5 py-1.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-gray-400"
@@ -206,10 +217,10 @@ export default function SearchableSelect({
 
       {/* Options */}
       <div className="max-h-52 overflow-y-auto">
-        {filtered.length === 0 ? (
-          <div className="px-3 py-4 text-sm text-gray-400 text-center">
-            No results
-          </div>
+        {loading ? (
+          <div className="px-3 py-4 text-sm text-gray-400 text-center">Loading...</div>
+        ) : filtered.length === 0 ? (
+          <div className="px-3 py-4 text-sm text-gray-400 text-center">No results</div>
         ) : (
           filtered.map((opt) => {
             const isSelected = multiple
@@ -261,7 +272,7 @@ export default function SearchableSelect({
             type="button"
             onClick={() => {
               setOpen(false);
-              setSearch("");
+              updateSearch("");
             }}
             className="text-xs font-medium text-gray-700 hover:text-black"
           >
@@ -277,7 +288,7 @@ export default function SearchableSelect({
             type="button"
             onClick={() => {
               setOpen(false);
-              setSearch("");
+              updateSearch("");
               footerAction.onClick();
             }}
             className="w-full text-left px-3 py-2.5 text-sm font-medium text-[#a8922e] hover:bg-[#fdf8ee] transition-colors flex items-center gap-1.5"
