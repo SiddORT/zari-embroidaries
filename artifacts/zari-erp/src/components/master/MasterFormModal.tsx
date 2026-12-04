@@ -10,6 +10,7 @@ interface MasterFormModalProps {
   submitting?: boolean;
   submitLabel?: string;
   submitDisabled?: boolean;
+  showSubmit?: boolean;
   size?: "md" | "xl" | "2xl";
   children: ReactNode;
 }
@@ -22,6 +23,7 @@ export default function MasterFormModal({
   submitting = false,
   submitLabel = "Save",
   submitDisabled = false,
+  showSubmit = true,
   size = "md",
   children,
 }: MasterFormModalProps) {
@@ -67,9 +69,11 @@ export default function MasterFormModal({
           <ZariButton variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
           </ZariButton>
-          <ZariButton onClick={onSubmit} loading={submitting} disabled={submitting || submitDisabled}>
-            {submitting ? "Saving..." : submitLabel}
-          </ZariButton>
+          {showSubmit && (
+            <ZariButton onClick={onSubmit} loading={submitting} disabled={submitting || submitDisabled}>
+              {submitting ? "Saving..." : submitLabel}
+            </ZariButton>
+          )}
         </div>
       </div>
     </div>
