@@ -76,6 +76,8 @@ export default function VendorForm() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const { canEdit } = useFormAccess(MASTERS_VENDORS.BASE);
+  const [vendorTypeSearch, setVendorTypeSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const isNew = params.id === "new";
   const numId = isNew ? null : parseInt(params.id ?? "", 10);
@@ -96,26 +98,19 @@ export default function VendorForm() {
   const createMutation = useCreateVendor();
   const updateMutation = useUpdateVendor();
 
-  const { data: vendorTypeResponse, isLoading: loadingVendorTypes, } = useVendorTypeMasterList({ search: "", status: "active", page: 1, limit: 200, });
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(vendorTypeSearch), 300);
+    return () => clearTimeout(t);
+  }, [vendorTypeSearch]);
+
+  const { data: vendorTypeResponse, isLoading: loadingVendorTypes, isFetching } =
+    useVendorTypeMasterList({
+      search: debouncedSearch,
+      status: "active",
+      page: 1,
+      limit: 10,
+    });
   const vendorTypes = vendorTypeResponse?.data ?? [];
-
-  // Merge master list with vendor types returned by getVendorById
-  const mergedVendorTypes = [
-    ...vendorTypes,
-    ...(existingVendor?.vendorTypes ?? []),
-  ];
-
-  // Remove duplicate IDs
-  const uniqueVendorTypes = Array.from(
-    new Map(
-      mergedVendorTypes.map((type) => [Number(type.id), type])
-    ).values()
-  );
-
-  const vendorTypeOptions = uniqueVendorTypes.map((type) => ({
-    value: Number(type.id),
-    label: type.typeName,
-  }));
   
   const [form, setForm] = useState<VendorFormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -171,6 +166,29 @@ export default function VendorForm() {
       savedFormRef.current = loaded;
     }
   }, [existingVendor, isNew]);
+
+  const [knownTypes, setKnownTypes] = useState<Record<number, string>>({});
+
+  useEffect(() => {
+    const incoming = [...vendorTypes, ...(existingVendor?.vendorTypes ?? [])];
+    if (!incoming.length) return;
+    setKnownTypes((prev) => {
+      const next = { ...prev };
+      incoming.forEach((t) => (next[Number(t.id)] = t.typeName));
+      return next;
+    });
+  }, [vendorTypeResponse, existingVendor]);
+
+  const currentOptions = vendorTypes.map((t) => ({
+    value: Number(t.id),
+    label: t.typeName,
+  }));
+
+  const missingSelected = (form.vendorTypeIds ?? [])
+    .filter((id) => !currentOptions.some((o) => o.value === id) && knownTypes[id])
+    .map((id) => ({ value: id, label: knownTypes[id] }));
+
+  const vendorTypeOptions = [...missingSelected, ...currentOptions];
 
   function validateBrandName(val: string): string | undefined {
     const t = val.trim().replace(/  +/g, " ");
@@ -433,6 +451,8 @@ export default function VendorForm() {
                       vendorTypeIds: values.map(Number),
                     }))
                   }
+                  onSearchChange={setVendorTypeSearch}
+                  loading={isFetching}
                   placeholder={
                     loadingVendorTypes
                       ? "Loading vendor types..."
