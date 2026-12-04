@@ -337,6 +337,20 @@
       "when": 1790163413923,
       "tag": "0051_fixed_reptil",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796300179732,
+      "tag": "0052_daffy_moon_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796367184167,
+      "tag": "0053_nervous_joshua_kane",
+      "breakpoints": true
     }
   ]
 }

@@ -27,20 +27,67 @@ export interface VendorAddress {
   country: string;
   isBillingDefault: boolean;
 }
+export type VendorType = {
+  id: number;
+  typeName: string;
+  typeCode: string;
+  description: string | null;
+  status: boolean;
+  isDeleted: boolean;
+  createdBy: number;
+  updatedBy: number | null;
+  deletedBy: number | null;
+  createdAt: string;
+  updatedAt: string | null;
+  deletedAt: string | null;
+};
+
+export type VendorTypeMapping = {
+  id: number;
+  vendorId: number;
+  vendorTypeId: number;
+  createdBy: number;
+  createdAt: string;
+  updatedBy: number | null;
+  updatedAt: string | null;
+  isDeleted: boolean;
+  deletedBy: number | null;
+  deletedAt: string | null;
+  vendorType: VendorType;
+};
 
 export type VendorRecord = {
-  id: number; vendorCode: string; brandName: string; contactName: string;
-  email: string | null; altEmail: string | null; contactNo: string | null; altContactNo: string | null;
+  id: number;
+  vendorCode: string;
+  brandName: string;
+  contactName: string;
+  email: string | null;
+  altEmail: string | null;
+  contactNo: string | null;
+  altContactNo: string | null;
   country: string | null;
-  hasGst: boolean; gstNo: string | null;
-  bankName: string | null; accountNo: string | null; ifscCode: string | null;
+  hasGst: boolean;
+  gstNo: string | null;
+  bankName: string | null;
+  accountNo: string | null;
+  ifscCode: string | null;
   bankAccounts: BankAccount[] | null;
-  address1: string | null; address2: string | null; pincode: string | null;
-  state: string | null; city: string | null;
+  address1: string | null;
+  address2: string | null;
+  pincode: string | null;
+  state: string | null;
+  city: string | null;
   addresses: VendorAddress[] | null;
   paymentAttachments: PaymentAttachment[] | null;
-  isActive: boolean; isDeleted: boolean;
-  createdBy: string; createdAt: string; updatedBy: string | null; updatedAt: string | null;
+  isActive: boolean;
+  isDeleted: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  vendorTypeIds: number[] | null;
+  vendorTypes: VendorType[] | null;
+  vendorTypeMappings: VendorTypeMapping[] | null;
 };
 
 export type VendorFormData = {
@@ -61,6 +108,7 @@ export type VendorFormData = {
   city: string;
   addresses: VendorAddress[];
   paymentAttachments: PaymentAttachment[];
+  vendorTypeIds: number[];
   isActive: boolean;
 };
 

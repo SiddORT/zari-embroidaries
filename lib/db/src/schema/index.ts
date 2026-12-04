@@ -35,3 +35,5 @@ export * from "./invoiceLineItems";
 export * from "./invoicePaymentItems";
 export * from "./invoicePaymentTds";
 export * from "./invoicePaymentTdsItems";
+export * from "./vendorType";
+export * from "./vendorTypeMapping";

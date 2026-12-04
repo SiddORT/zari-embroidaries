@@ -20,6 +20,7 @@ import { COUNTRY_NAMES } from "@/data/countries";
 import { useFormAccess } from "@/hooks/useFormAccess";
 import { MASTERS_VENDORS } from "@/constants/permissions";
 import { FormAccessGate } from "@/components/FormAccessGate";
+import {useVendorTypeMasterList} from "@/hooks/useVendorTypeMaster";
 
 const G = "#C6AF4B";
 const NAME_REGEX = /^[A-Za-z]+( [A-Za-z]+)*$/;
@@ -60,6 +61,7 @@ const EMPTY_FORM: VendorFormData = {
   addresses: [],
   paymentAttachments: [],
   isActive: true,
+  vendorTypeIds: [],
 };
 
 type FormErrors = Partial<Record<string, string>>;
@@ -94,6 +96,27 @@ export default function VendorForm() {
   const createMutation = useCreateVendor();
   const updateMutation = useUpdateVendor();
 
+  const { data: vendorTypeResponse, isLoading: loadingVendorTypes, } = useVendorTypeMasterList({ search: "", status: "active", page: 1, limit: 2, });
+  const vendorTypes = vendorTypeResponse?.data ?? [];
+
+  // Merge master list with vendor types returned by getVendorById
+  const mergedVendorTypes = [
+    ...vendorTypes,
+    ...(existingVendor?.vendorTypes ?? []),
+  ];
+
+  // Remove duplicate IDs
+  const uniqueVendorTypes = Array.from(
+    new Map(
+      mergedVendorTypes.map((type) => [Number(type.id), type])
+    ).values()
+  );
+
+  const vendorTypeOptions = uniqueVendorTypes.map((type) => ({
+    value: Number(type.id),
+    label: type.typeName,
+  }));
+  
   const [form, setForm] = useState<VendorFormData>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [pincodeLoading, setPincodeLoading] = useState<Record<string, boolean>>({});
@@ -142,6 +165,7 @@ export default function VendorForm() {
           : legacyAddr,
         paymentAttachments: existingVendor.paymentAttachments ?? [],
         isActive: existingVendor.isActive,
+        vendorTypeIds: existingVendor.vendorTypeIds ?? [],
       };
       setForm(loaded);
       savedFormRef.current = loaded;
@@ -389,10 +413,34 @@ export default function VendorForm() {
                 }} placeholder="10-digit number" error={errors.contactNo} />
               <PhoneInput label="Alternate Contact No" value={form.altContactNo}
                 onChange={v => setForm(f => ({ ...f, altContactNo: v }))} placeholder="Alternate phone" />
-              <div className="col-span-2">
+              <div className="col-span-1">
                 <SearchableSelect label="Country (General)" value={form.country}
                   onChange={v => setForm(f => ({ ...f, country: v }))}
                   options={COUNTRY_NAMES} placeholder="Select country" clearable />
+              </div>
+
+              <div className="col-span-1">
+                <SearchableSelect
+                  label="Vendor Type"
+                  value=""
+                  onChange={() => {}}
+                  options={vendorTypeOptions}
+                  multiple
+                  values={(form.vendorTypeIds ?? []).map(String)}
+                  onMultiChange={(values) =>
+                    setForm((f) => ({
+                      ...f,
+                      vendorTypeIds: values.map(Number),
+                    }))
+                  }
+                  placeholder={
+                    loadingVendorTypes
+                      ? "Loading vendor types..."
+                      : "Select vendor types"
+                  }
+                  disabled={loadingVendorTypes}
+                  clearable
+                />
               </div>
             </div>
           </div>

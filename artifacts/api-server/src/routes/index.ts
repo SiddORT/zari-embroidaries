@@ -45,6 +45,7 @@ import itemsRouter from "./items";
 import vendorChallansRouter from "./vendorChallans";
 import entityTagsRouter from "./entityTags";
 import tdsMasterRouter from "./tdsMaster";
+import vendorTypeMasterRouter from "./vendorTypeMasterRoutes";
 
 const router: IRouter = Router();
 
@@ -94,5 +95,6 @@ router.use(itemsRouter);
 router.use(vendorChallansRouter);
 router.use(entityTagsRouter);
 router.use(tdsMasterRouter);
+router.use(vendorTypeMasterRouter);
 
 export default router;

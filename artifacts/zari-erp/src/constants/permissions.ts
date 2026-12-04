@@ -53,6 +53,14 @@ export const MASTERS_VENDORS = {
   DOWNLOAD: "masters:vendors:download",
 };
 
+export const MASTERS_VENDOR_TYPES = {
+  BASE: "masters:vendor_types",
+  VIEW: "masters:vendor_types:view",
+  ADD_EDIT: "masters:vendor_types:add_edit",
+  DELETE: "masters:vendor_types:delete",
+  DOWNLOAD: "masters:vendor_types:download",
+};
+
 export const MASTERS_STYLE_CATEGORIES = {
   BASE: "masters:style_categories",
   VIEW: "masters:style_categories:view",
