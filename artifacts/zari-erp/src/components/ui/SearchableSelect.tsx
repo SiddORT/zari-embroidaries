@@ -1,12 +1,18 @@
+
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, Check } from "lucide-react";
+
+export interface SearchableSelectOption {
+  value: string | number;
+  label: string;
+}
 
 interface SearchableSelectProps {
   label?: string;
   value: string;
   onChange: (value: string) => void;
-  options: string[];
+  options: (string | SearchableSelectOption)[];
   placeholder?: string;
   required?: boolean;
   error?: string;
@@ -14,42 +20,97 @@ interface SearchableSelectProps {
   footerAction?: { label: string; onClick: () => void };
   displayValue?: string;
   disabled?: boolean;
+
+  // Multi-select support (optional)
+  multiple?: boolean;
+  values?: string[];
+  onMultiChange?: (values: string[]) => void;
 }
 
 export default function SearchableSelect({
-  label, value, onChange, options, placeholder = "Select...", required, error, clearable,
-  footerAction, displayValue, disabled = false
+  label,
+  value,
+  onChange,
+  options,
+  placeholder = "Select...",
+  required,
+  error,
+  clearable,
+  footerAction,
+  displayValue,
+  disabled = false,
+  multiple = false,
+  values = [],
+  onMultiChange,
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const [dropdownStyle, setDropdownStyle] =
+    useState<React.CSSProperties>({});
+
   const buttonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // Normalize string options and object options.
+  const normalizedOptions = options.map((opt) =>
+    typeof opt === "string"
+      ? { value: opt, label: opt }
+      : {
+          value: String(opt.value),
+          label: opt.label,
+        }
+  );
+
   const filtered = search
-    ? options.filter((o) => o.toLowerCase().includes(search.toLowerCase()))
-    : options;
+    ? normalizedOptions.filter((opt) =>
+        opt.label.toLowerCase().includes(search.toLowerCase())
+      )
+    : normalizedOptions;
 
   const reposition = useCallback(() => {
     if (!buttonRef.current) return;
+
     const rect = buttonRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const dropH = Math.min(280, 60 + filtered.length * 36);
+
     if (spaceBelow < dropH && rect.top > dropH) {
-      setDropdownStyle({ position: "fixed", bottom: window.innerHeight - rect.top + 4, left: rect.left, width: rect.width, zIndex: 9999 });
+      setDropdownStyle({
+        position: "fixed",
+        bottom: window.innerHeight - rect.top + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 9999,
+      });
     } else {
-      setDropdownStyle({ position: "fixed", top: rect.bottom + 4, left: rect.left, width: rect.width, zIndex: 9999 });
+      setDropdownStyle({
+        position: "fixed",
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        zIndex: 9999,
+      });
     }
   }, [filtered.length]);
 
   function openDropdown() {
     if (disabled) return;
+
     reposition();
     setOpen(true);
     setSearch("");
   }
 
   function select(val: string) {
+    if (multiple) {
+      const nextValues = values.includes(val)
+        ? values.filter((v) => v !== val)
+        : [...values, val];
+
+      onMultiChange?.(nextValues);
+      return;
+    }
+
     onChange(val);
     setOpen(false);
     setSearch("");
@@ -57,52 +118,170 @@ export default function SearchableSelect({
 
   function handleClear(e: React.MouseEvent) {
     e.stopPropagation();
-    onChange("");
+
+    if (multiple) {
+      onMultiChange?.([]);
+    } else {
+      onChange("");
+    }
+
     setSearch("");
+  }
+
+  function removeSelected(val: string) {
+    onMultiChange?.(
+      values.filter((v) => v !== val)
+    );
   }
 
   useEffect(() => {
     if (!open) return;
-    setTimeout(() => searchRef.current?.focus(), 10);
+
+    const focusTimeout = setTimeout(
+      () => searchRef.current?.focus(),
+      10
+    );
+
     function onDown(e: MouseEvent) {
       const target = e.target as Node;
+
       if (!buttonRef.current?.contains(target)) {
-        const portal = document.getElementById("searchable-select-portal");
-        if (!portal?.contains(target)) { setOpen(false); setSearch(""); }
+        const portal = document.getElementById(
+          "searchable-select-portal"
+        );
+
+        if (!portal?.contains(target)) {
+          setOpen(false);
+          setSearch("");
+        }
       }
     }
-    function onScroll() { reposition(); }
+
+    function onScroll() {
+      reposition();
+    }
+
     document.addEventListener("mousedown", onDown);
     window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", reposition);
+
     return () => {
+      clearTimeout(focusTimeout);
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", reposition);
     };
   }, [open, reposition]);
 
+  // Display selected value.
+  const selectedDisplay = multiple
+    ? ""
+    : displayValue ??
+      normalizedOptions.find(
+        (opt) => opt.value === value
+      )?.label ??
+      value;
+
+  const hasSelection = multiple
+    ? values.length > 0
+    : !!value;
+
   const dropdown = open ? (
-    <div id="searchable-select-portal" style={dropdownStyle}
-      className="rounded-lg border border-gray-200 bg-white shadow-xl overflow-hidden">
+    <div
+      id="searchable-select-portal"
+      style={dropdownStyle}
+      className="rounded-lg border border-gray-200 bg-white shadow-xl overflow-hidden"
+    >
+      {/* Search */}
       <div className="p-2 border-b border-gray-100">
-        <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search..." className="w-full rounded-md border border-gray-200 px-2.5 py-1.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-gray-400" />
+        <input
+          ref={searchRef}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search..."
+          autoComplete="off"
+          className="w-full rounded-md border border-gray-200 px-2.5 py-1.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-gray-400"
+        />
       </div>
+
+      {/* Options */}
       <div className="max-h-52 overflow-y-auto">
-        {filtered.length === 0 && <div className="px-3 py-4 text-sm text-gray-400 text-center">No results</div>}
-        {filtered.map((opt) => (
-          <button key={opt} type="button" onClick={() => select(opt)}
-            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${opt === value ? "bg-gray-50 font-medium text-gray-900" : "text-gray-700"}`}>
-            {opt}
-          </button>
-        ))}
+        {filtered.length === 0 ? (
+          <div className="px-3 py-4 text-sm text-gray-400 text-center">
+            No results
+          </div>
+        ) : (
+          filtered.map((opt) => {
+            const isSelected = multiple
+              ? values.includes(opt.value)
+              : value === opt.value;
+
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => select(opt.value)}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between ${
+                  isSelected
+                    ? "bg-gray-50 font-medium text-gray-900"
+                    : "text-gray-700"
+                }`}
+              >
+                <span>{opt.label}</span>
+
+                {multiple ? (
+                  <span
+                    className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? "bg-gray-900 border-gray-900 text-white"
+                        : "border-gray-300"
+                    }`}
+                  >
+                    {isSelected && <Check size={11} />}
+                  </span>
+                ) : (
+                  isSelected && (
+                    <Check size={14} className="shrink-0" />
+                  )
+                )}
+              </button>
+            );
+          })
+        )}
       </div>
+
+      {/* Multi-select footer */}
+      {multiple && (
+        <div className="border-t border-gray-100 px-3 py-2 flex items-center justify-between">
+          <span className="text-xs text-gray-400">
+            {values.length} selected
+          </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setSearch("");
+            }}
+            className="text-xs font-medium text-gray-700 hover:text-black"
+          >
+            Done
+          </button>
+        </div>
+      )}
+
+      {/* Optional footer action */}
       {footerAction && (
         <div className="border-t border-gray-100">
-          <button type="button"
-            onClick={() => { setOpen(false); setSearch(""); footerAction.onClick(); }}
-            className="w-full text-left px-3 py-2.5 text-sm font-medium text-[#a8922e] hover:bg-[#fdf8ee] transition-colors flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setSearch("");
+              footerAction.onClick();
+            }}
+            className="w-full text-left px-3 py-2.5 text-sm font-medium text-[#a8922e] hover:bg-[#fdf8ee] transition-colors flex items-center gap-1.5"
+          >
             {footerAction.label}
           </button>
         </div>
@@ -112,31 +291,115 @@ export default function SearchableSelect({
 
   return (
     <div className="flex flex-col gap-1.5">
+      {/* Label */}
       {label && (
         <label className="text-sm font-medium text-gray-700">
-          {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+          {label}
+          {required && (
+            <span className="text-red-500 ml-0.5">*</span>
+          )}
         </label>
       )}
+
       <div className="relative">
-        <button ref={buttonRef} type="button" onClick={openDropdown}
-          className={`w-full flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm bg-white shadow-sm transition outline-none text-left
-            ${open ? "border-gray-900 ring-2 ring-gray-900/10" : error ? "border-red-400" : "border-gray-300 hover:border-gray-400"}`}>
-          <span className={(displayValue ?? value) ? "text-gray-900" : "text-gray-400"}>{displayValue ?? (value || placeholder)}</span>
+        {/* Select button */}
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={openDropdown}
+          disabled={disabled}
+          className={`w-full flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm bg-white shadow-sm transition outline-none text-left ${
+            open
+              ? "border-gray-900 ring-2 ring-gray-900/10"
+              : error
+                ? "border-red-400"
+                : "border-gray-300 hover:border-gray-400"
+          } ${
+            disabled
+              ? "bg-gray-50 cursor-not-allowed opacity-60"
+              : ""
+          }`}
+        >
+          <span
+            className={`truncate ${
+              multiple
+                ? values.length > 0
+                  ? "text-gray-900"
+                  : "text-gray-400"
+                : selectedDisplay
+                  ? "text-gray-900"
+                  : "text-gray-400"
+            }`}
+          >
+            {multiple
+              ? values.length > 0
+                ? `${values.length} selected`
+                : placeholder
+              : selectedDisplay || placeholder}
+          </span>
+
           <div className="flex items-center gap-1 shrink-0">
-            {clearable && value && (
-              <span role="button" onClick={handleClear} className="text-gray-400 hover:text-gray-600 p-0.5 rounded">
+            {clearable && hasSelection && (
+              <span
+                role="button"
+                onClick={handleClear}
+                className="text-gray-400 hover:text-gray-600 p-0.5 rounded"
+              >
                 <X size={12} />
               </span>
             )}
-            <ChevronDown size={14} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
+
+            <ChevronDown
+              size={14}
+              className={`text-gray-400 transition-transform ${
+                open ? "rotate-180" : ""
+              }`}
+            />
           </div>
         </button>
+
+        {/* Selected chips */}
+        {multiple && values.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {values.map((v) => {
+              const option = normalizedOptions.find(
+                (opt) => opt.value === v
+              );
+
+              return (
+                <span
+                  key={v}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#C6AF4B]/10 border border-[#C6AF4B]/30 px-2 py-1 text-xs text-gray-700"
+                >
+                  {option?.label ?? v}
+
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => removeSelected(v)}
+                    className="text-gray-400 hover:text-red-500 disabled:cursor-not-allowed"
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
-      {typeof document !== "undefined" && createPortal(dropdown, document.body)}
+
+      {/* Error */}
+      {error && (
+        <p className="text-xs text-red-500">{error}</p>
+      )}
+
+      {/* Portal */}
+      {typeof document !== "undefined" &&
+        createPortal(dropdown, document.body)}
     </div>
   );
 }
+
 
 // ── Compact searchable select for use inside BOM / costing forms ──────────────
 export interface SmallSearchSelectOption {
