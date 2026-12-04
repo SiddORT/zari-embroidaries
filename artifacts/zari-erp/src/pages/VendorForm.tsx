@@ -96,7 +96,7 @@ export default function VendorForm() {
   const createMutation = useCreateVendor();
   const updateMutation = useUpdateVendor();
 
-  const { data: vendorTypeResponse, isLoading: loadingVendorTypes, } = useVendorTypeMasterList({ search: "", status: "active", page: 1, limit: 2, });
+  const { data: vendorTypeResponse, isLoading: loadingVendorTypes, } = useVendorTypeMasterList({ search: "", status: "active", page: 1, limit: 200, });
   const vendorTypes = vendorTypeResponse?.data ?? [];
 
   // Merge master list with vendor types returned by getVendorById
