@@ -1,5 +1,7 @@
-import { pgTable, serial, text, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, timestamp, jsonb, } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
+import { relations } from "drizzle-orm";
+import { vendorTypeMappingTable} from "./vendorTypeMapping";
 
 export interface BankAccount {
   bankName: string;
@@ -60,6 +62,13 @@ export const vendorsTable = pgTable("vendors", {
   updatedBy: text("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }),
 });
+
+export const vendorsRelations = relations(
+  vendorsTable,
+  ({ many }) => ({
+    vendorTypeMappings: many(vendorTypeMappingTable),
+  })
+);
 
 export type VendorRecord = typeof vendorsTable.$inferSelect;
 
@@ -141,6 +150,7 @@ export const insertVendorSchema = z.object({
       { message: "File must be 5 MB or smaller." }
     )
   ).optional(),
+  vendorTypeIds: z.array(z.number().int().positive()).optional().default([]),
   isActive: z.boolean().default(true),
 });
 
